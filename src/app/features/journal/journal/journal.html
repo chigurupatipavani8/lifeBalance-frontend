@@ -1,0 +1,205 @@
+<div class="page-wrapper">
+
+    <!-- ── HEADER ── -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Journal</h1>
+        <p class="page-subtitle">Your personal diary</p>
+      </div>
+      <button class="btn-primary" (click)="openNew()">✏️ New Entry</button>
+    </div>
+  
+    <!-- ── SEARCH + DATE FILTER ── -->
+    <div class="search-row">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input
+          class="search-input"
+          placeholder="Search entries..."
+          [value]="searchQuery"
+          (input)="onSearch($any($event.target).value)" />
+      </div>
+  
+      <div class="date-filter">
+        <input type="date" class="date-input" [(ngModel)]="filterFrom" [max]="today" />
+        <span class="date-sep">→</span>
+        <input type="date" class="date-input" [(ngModel)]="filterTo" [max]="today" />
+        <button class="btn-small" (click)="applyDateFilter()">Apply</button>
+        <button class="btn-small ghost" (click)="clearDateFilter()"
+          *ngIf="filterFrom || filterTo">Clear</button>
+      </div>
+    </div>
+  
+    <!-- ── WRITE / EDIT PANEL ── -->
+    <div class="write-panel" *ngIf="showForm">
+      <div class="write-header">
+        <h3 class="write-title">
+          {{ editingId ? 'Edit Entry' : "Today's Entry — " + (today | date:'MMM d') }}
+        </h3>
+      </div>
+  
+      <form [formGroup]="form">
+  
+        <!-- title + date row -->
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label class="form-label">Title (optional)</label>
+            <input class="form-input" formControlName="title"
+              placeholder="e.g. A great day at work" />
+          </div>
+          <div class="form-group" style="width:160px">
+            <label class="form-label">Entry date</label>
+            <input type="date" class="form-input"
+              formControlName="entryDate" [max]="today" />
+          </div>
+        </div>
+  
+        <!-- mood picker -->
+        <div class="form-group">
+          <label class="form-label">How are you feeling?</label>
+          <div class="mood-picker">
+            <div
+              *ngFor="let m of moods"
+              class="mood-chip"
+              [class.selected]="form.value.mood === m.value"
+              [style.border-color]="form.value.mood === m.value ? m.color : ''"
+              [style.background]="form.value.mood === m.value ? m.bg : ''"
+              (click)="selectMood(m.value)">
+              <span class="mood-emoji">{{ m.emoji }}</span>
+              <span class="mood-label"
+                [style.color]="form.value.mood === m.value ? m.color : ''">
+                {{ m.label }}
+              </span>
+            </div>
+          </div>
+        </div>
+  
+        <!-- content -->
+        <div class="form-group">
+          <label class="form-label">What's on your mind?</label>
+          <textarea
+            class="journal-textarea"
+            formControlName="content"
+            rows="7"
+            maxlength="2000"
+            placeholder="Write freely — this is your safe space. Share your thoughts, feelings, special moments, or anything you want to remember...">
+          </textarea>
+          <div class="char-count" [class.near-limit]="charCount > 1800">
+            {{ charCount }} / 2000
+          </div>
+        </div>
+  
+        <!-- ai notice + actions -->
+        <div class="form-footer">
+          <div class="ai-notice">✨ AI will analyse emotions after saving</div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" (click)="cancelForm()">
+              Cancel
+            </button>
+            <button type="button" class="btn-primary"
+              [disabled]="form.invalid || submitting"
+              (click)="saveEntry()">
+              {{ submitting ? 'Saving...' : (editingId ? 'Update' : 'Save ✨') }}
+            </button>
+          </div>
+        </div>
+  
+      </form>
+    </div>
+  
+    <!-- ── ENTRIES LIST ── -->
+    <div class="entries-header" *ngIf="!loading">
+      <span class="section-label">
+        {{ entries.length }} {{ entries.length === 1 ? 'entry' : 'entries' }}
+      </span>
+    </div>
+  
+    <!-- loading -->
+    <div class="loading-state" *ngIf="loading">
+      <div class="spinner"></div>
+      <p>Loading entries...</p>
+    </div>
+  
+    <!-- empty -->
+    <div class="empty-state"
+      *ngIf="!loading && entries.length === 0">
+      <div class="empty-icon">📖</div>
+      <p>No journal entries yet.</p>
+      <p class="empty-sub">Start writing — even a few lines a day makes a difference.</p>
+      <button class="btn-primary" (click)="openNew()">✏️ Write your first entry</button>
+    </div>
+  
+    <!-- entry cards -->
+    <div class="entries-list" *ngIf="!loading && entries.length > 0">
+      <div
+        *ngFor="let entry of entries; trackBy: trackEntry"
+        class="entry-card">
+  
+        <!-- left accent bar -->
+        <div class="entry-accent" [style.background]="accentColor(entry)"></div>
+  
+        <!-- card body -->
+        <div class="entry-body">
+  
+          <!-- top row -->
+          <div class="entry-top">
+            <div class="entry-meta">
+              <span class="entry-date">{{ formatDate(entry.entryDate) }}</span>
+  
+              <div class="entry-mood-badge"
+                *ngIf="getMood(entry.mood) as m"
+                [style.background]="m.bg"
+                [style.color]="m.color">
+                {{ m.emoji }} {{ m.label }}
+              </div>
+            </div>
+  
+            <!-- edit / delete -->
+            <div class="entry-actions">
+              <button class="action-btn edit" (click)="editEntry(entry)" title="Edit">✏️</button>
+              <button class="action-btn delete" (click)="confirmDelete(entry.id)" title="Delete">🗑</button>
+            </div>
+          </div>
+  
+          <!-- title -->
+          <div class="entry-title" *ngIf="entry.title">{{ entry.title }}</div>
+  
+          <!-- content preview -->
+          <div class="entry-preview">{{ entry.content }}</div>
+  
+          <!-- AI analysis row -->
+          <div class="ai-row" *ngIf="entry.detectedEmotion">
+            <div class="ai-badge"
+              [style.color]="scoreColor(entry.emotionScore)">
+              ✨ {{ entry.detectedEmotion }}
+              · score {{ entry.emotionScore }}/100
+            </div>
+            <div class="ai-tip" *ngIf="entry.aiRecommendation">
+              {{ entry.aiRecommendation }}
+            </div>
+          </div>
+  
+          <!-- no analysis yet -->
+          <div class="ai-pending"
+            *ngIf="!entry.detectedEmotion">
+            ✨ AI analysis pending...
+          </div>
+  
+        </div>
+      </div>
+    </div>
+  
+  </div>
+  
+  <!-- ── DELETE CONFIRM MODAL ── -->
+  <div class="modal-overlay" *ngIf="deleteTargetId !== null">
+    <div class="confirm-modal">
+      <div class="confirm-icon">🗑</div>
+      <p class="confirm-text">Delete this journal entry?</p>
+      <p class="confirm-sub">This cannot be undone.</p>
+      <div class="confirm-actions">
+        <button class="btn-secondary" (click)="cancelDelete()">Cancel</button>
+        <button class="btn-danger" (click)="doDelete()">Yes, delete</button>
+      </div>
+    </div>
+  </div>

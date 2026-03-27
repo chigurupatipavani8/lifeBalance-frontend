@@ -1,0 +1,101 @@
+<div class="min-h-screen flex items-center justify-center bg-gray-100">
+
+    <div class="bg-white shadow-xl rounded-xl w-full max-w-md p-8">
+  
+      <!-- Title -->
+  
+      <h2 class="text-2xl font-bold text-center mb-6">
+  
+        {{ isLoginMode ? 'Login to Your Account' : 'Create Your Account' }}
+  
+      </h2>
+  
+      <!-- Name -->
+  
+      <div *ngIf="!isLoginMode" class="mb-4">
+  
+        <label class="block text-sm text-gray-600 mb-1">
+          Name
+        </label>
+  
+        <input
+          type="text"
+          placeholder="Enter your name"
+          [(ngModel)]="name"
+          class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+        />
+  
+      </div>
+  
+      <!-- Email -->
+  
+      <div class="mb-4">
+  
+        <label class="block text-sm text-gray-600 mb-1">
+          Email
+        </label>
+  
+        <input
+          type="email"
+          placeholder="Enter your email"
+          [(ngModel)]="email"
+          class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+        />
+  
+      </div>
+  
+      <!-- Password -->
+  
+      <div class="mb-6">
+  
+        <label class="block text-sm text-gray-600 mb-1">
+          Password
+        </label>
+  
+        <input
+          type="password"
+          placeholder="Enter your password"
+          [(ngModel)]="password"
+          class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+        />
+  
+      </div>
+  
+      <!-- Button -->
+  
+      <button
+        *ngIf="isLoginMode"
+        (click)="login()"
+        class="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg font-medium transition"
+      >
+        Login
+      </button>
+  
+      <button
+        *ngIf="!isLoginMode"
+        (click)="register()"
+        class="w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg font-medium transition"
+      >
+        Register
+      </button>
+  
+      <!-- Toggle -->
+  
+      <p
+        class="text-center text-sm text-gray-600 mt-6 cursor-pointer hover:text-blue-500"
+        (click)="toggleMode()"
+      >
+  
+        <span *ngIf="isLoginMode">
+          Don't have an account? <b>Register</b>
+        </span>
+  
+        <span *ngIf="!isLoginMode">
+          Already have an account? <b>Login</b>
+        </span>
+  
+      </p>
+  
+    </div>
+  
+  </div>

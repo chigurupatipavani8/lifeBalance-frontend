@@ -1,0 +1,193 @@
+<div class="page-wrapper">
+
+    <!-- ── PAGE HEADER ── -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">My Habits</h1>
+        <p class="page-subtitle">{{ today }}</p>
+      </div>
+      <button class="btn-primary" (click)="openAddModal()">+ Add Habit</button>
+    </div>
+  
+    <!-- ── STATS ROW ── -->
+    <div class="stats-row" *ngIf="overview">
+      <div class="stat-card teal">
+        <span class="stat-label">Active habits</span>
+        <span class="stat-value">{{ overview.totalHabits }}</span>
+      </div>
+      <div class="stat-card purple">
+        <span class="stat-label">Done today</span>
+        <span class="stat-value">
+          {{ overview.totalCompletedToday }} / {{ overview.totalHabits }}
+        </span>
+      </div>
+      <div class="stat-card amber">
+        <span class="stat-label">Best streak</span>
+        <span class="stat-value">
+          🔥 {{ bestStreak }}
+        </span>
+      </div>
+      <div class="stat-card blue">
+        <span class="stat-label">Weekly rate</span>
+        <span class="stat-value">
+          {{ (overview.overallCompletionRate * 100).toFixed(0) }}%
+        </span>
+      </div>
+    </div>
+  
+    <!-- ── LOADING ── -->
+    <div class="loading-state" *ngIf="loading">
+      <div class="spinner"></div>
+      <p>Loading habits...</p>
+    </div>
+  
+    <!-- ── HABIT CARDS ── -->
+    <div class="habits-list" *ngIf="overview && !loading">
+  
+      <div
+        *ngFor="let habit of overview.habits; trackBy: trackHabit"
+        class="habit-card"
+        [class.completed]="habit.completedToday">
+  
+        <!-- left accent bar -->
+        <div
+          class="accent-bar"
+          [style.background]="getAccentColor(habit.weeklyCompletionRate)">
+        </div>
+  
+        <!-- checkbox -->
+        <div
+          class="habit-checkbox"
+          [class.checked]="habit.completedToday"
+          [style.border-color]="habit.completedToday
+            ? getAccentColor(habit.weeklyCompletionRate) : ''"
+          [style.background]="habit.completedToday
+            ? getAccentColor(habit.weeklyCompletionRate) : ''"
+          (click)="toggleHabit(habit)">
+          <span *ngIf="habit.completedToday">✓</span>
+        </div>
+  
+        <!-- info -->
+        <div class="habit-info">
+          <div class="habit-name">
+            {{ habit.emoji }} {{ habit.habitName }}
+          </div>
+          <div class="habit-meta">{{ habit.weeklyCompletionRate >= 0.7 ? 'On track' : 'Needs consistency' }}</div>
+        </div>
+  
+        <!-- streak -->
+        <div class="habit-streak">
+          <div class="streak-label">Streak</div>
+          <div class="streak-value">🔥 {{ habit.currentStreak }} days</div>
+        </div>
+  
+        <!-- week dots -->
+        <div class="habit-week">
+          <div class="week-label">This week</div>
+          <div class="week-dots">
+            <div
+              *ngFor="let filled of getWeekDots(habit.weeklyCompletionRate)"
+              class="dot"
+              [class.filled]="filled"
+              [style.background]="filled
+                ? getAccentColor(habit.weeklyCompletionRate) : ''">
+            </div>
+          </div>
+        </div>
+  
+        <!-- rate -->
+        <div class="habit-rate">
+          <div class="rate-value"
+            [style.color]="getAccentColor(habit.weeklyCompletionRate)">
+            {{ (habit.weeklyCompletionRate * 100).toFixed(0) }}%
+          </div>
+          <div class="rate-label">weekly</div>
+        </div>
+  
+      </div>
+  
+      <!-- Empty state -->
+      <div class="empty-state" *ngIf="overview.habits.length === 0">
+        <p>No habits yet. Add your first one!</p>
+        <button class="btn-primary" (click)="openAddModal()">+ Add Habit</button>
+      </div>
+  
+    </div>
+  
+    <!-- ── ADD HABIT MODAL ── -->
+    <div class="modal-overlay" *ngIf="showAddModal" (click)="closeModal()">
+      <div class="modal" (click)="$event.stopPropagation()">
+  
+        <h2 class="modal-title">Add New Habit</h2>
+  
+        <form [formGroup]="habitForm">
+  
+          <!-- name + emoji row -->
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label class="form-label">Habit name</label>
+              <input
+                class="form-input"
+                formControlName="name"
+                placeholder="e.g. Morning run" />
+            </div>
+            <div class="form-group" style="width: 80px">
+              <label class="form-label">Emoji</label>
+              <div class="emoji-display">{{ habitForm.value.emoji }}</div>
+            </div>
+          </div>
+  
+          <!-- emoji picker -->
+          <div class="emoji-picker">
+            <span
+              *ngFor="let e of emojis"
+              class="emoji-option"
+              [class.selected]="habitForm.value.emoji === e"
+              (click)="selectEmoji(e)">
+              {{ e }}
+            </span>
+          </div>
+  
+          <!-- frequency -->
+          <div class="form-group">
+            <label class="form-label">Frequency</label>
+            <div class="freq-options">
+              <button
+                type="button"
+                *ngFor="let f of frequencyOptions"
+                class="freq-btn"
+                [class.active]="habitForm.value.frequencyType === f"
+                (click)="setFrequency(f)">
+                {{ f | titlecase }}
+              </button>
+            </div>
+          </div>
+  
+          <!-- description -->
+          <div class="form-group">
+            <label class="form-label">Description (optional)</label>
+            <input
+              class="form-input"
+              formControlName="description"
+              placeholder="e.g. 10 minutes of mindfulness before bed" />
+          </div>
+  
+          <!-- actions -->
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" (click)="closeModal()">
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="habitForm.invalid || submitting"
+              (click)="saveHabit()">
+              {{ submitting ? 'Saving...' : 'Save Habit' }}
+            </button>
+          </div>
+  
+        </form>
+      </div>
+    </div>
+  
+  </div>

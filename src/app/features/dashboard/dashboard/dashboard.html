@@ -1,0 +1,326 @@
+<div class="dashboard-wrapper">
+
+    <!-- ══ TODAY'S STATUS ══ -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Today's Status</h3>
+        <div class="card-actions">
+          <button class="btn-icon" (click)="loadMood()" [disabled]="refreshingMood"
+            title="Refresh">
+            <span [class.spinning]="refreshingMood">↻</span>
+          </button>
+          <button class="btn-save" (click)="saveMood()" [disabled]="savingMood">
+            {{ savingMood ? 'Saving...' : 'Save' }}
+          </button>
+        </div>
+      </div>
+  
+      <div class="mood-grid">
+  
+        <!-- result panel -->
+        <div class="mood-result">
+          <div class="mood-emoji">{{ selectedMood }}</div>
+          <div class="mood-label">
+            {{ moods.find(m => m.emoji === selectedMood)?.name }}
+          </div>
+          <div class="mood-stats">
+            <div class="mood-stat">
+              <span class="mood-stat-label">Energy</span>
+              <span class="mood-stat-value energy">{{ energyLevel }}%</span>
+            </div>
+            <div class="mood-stat">
+              <span class="mood-stat-label">Stress</span>
+              <span class="mood-stat-value stress">{{ stressLevel }}%</span>
+            </div>
+            <div class="mood-stat">
+              <span class="mood-stat-label">Sleep</span>
+              <span class="mood-stat-value">{{ sleepHours }}h</span>
+            </div>
+            <div class="mood-stat">
+                <span class="mood-stat-label">Work Duration</span>
+                <span class="mood-stat-value">{{ workHours }}h</span>
+              </div>
+          </div>
+        </div>
+  
+        <!-- controls -->
+        <div class="mood-controls">
+  
+          <div class="control-group">
+            <label class="control-label">Select Mood</label>
+            <div class="mood-picker">
+              <div *ngFor="let mood of moods"
+                class="mood-option"
+                [class.selected]="selectedMood === mood.emoji"
+                (click)="selectMood(mood.emoji)">
+                <span class="mood-option-emoji">{{ mood.emoji }}</span>
+                <span class="mood-option-name">{{ mood.name }}</span>
+              </div>
+            </div>
+          </div>
+  
+          <div class="control-group">
+            <label class="control-label">
+              Energy Level <strong>{{ energyLevel }}%</strong>
+            </label>
+            <input type="range" min="0" max="100" class="slider energy-slider"
+              [value]="energyLevel" (input)="onEnergy($event)" />
+          </div>
+  
+          <div class="control-group">
+            <label class="control-label">
+              Stress Level <strong>{{ stressLevel }}%</strong>
+            </label>
+            <input type="range" min="0" max="100" class="slider stress-slider"
+              [value]="stressLevel" (input)="onStress($event)" />
+          </div>
+  
+          <div class="sleep-work-row">
+            <div class="control-group half">
+              <label class="control-label">
+                Sleep <strong>{{ sleepHours }}h</strong>
+              </label>
+              <input type="range" min="0" max="12" step="0.5" class="slider"
+                [value]="sleepHours" (input)="sleepHours = +$any($event.target).value" />
+            </div>
+            <div class="control-group half">
+              <label class="control-label">
+                Work Hours <strong>{{ workHours }}h</strong>
+              </label>
+              <input type="range" min="0" max="16" step="0.5" class="slider"
+                [value]="workHours" (input)="workHours = +$any($event.target).value" />
+            </div>
+          </div>
+  
+        </div>
+      </div>
+    </div>
+  
+    <!-- ══ MIDDLE ROW ══ -->
+    <div class="three-col">
+  
+      <!-- TODAY'S HABITS -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Today's Habits</h3>
+          <div class="card-actions">
+            <button class="btn-icon" (click)="loadHabits()"
+              [disabled]="refreshingHabits" title="Refresh">
+              <span [class.spinning]="refreshingHabits">↻</span>
+            </button>
+          </div>
+        </div>
+  
+        <div class="spinner-row" *ngIf="refreshingHabits">
+          <div class="mini-spinner"></div>
+        </div>
+  
+        <div *ngIf="!refreshingHabits">
+          <div *ngFor="let habit of habits; trackBy: trackHabit" class="habit-row">
+            <div class="habit-left">
+              <div class="habit-check"
+                [class.checked]="habit.completedToday"
+                (click)="toggleHabit(habit)">
+                <span *ngIf="habit.completedToday">✓</span>
+              </div>
+              <span class="habit-name"
+                [class.done]="habit.completedToday">
+                {{ habit.emoji }} {{ habit.habitName }}
+              </span>
+            </div>
+            <span class="habit-streak">🔥 {{ habit.currentStreak }}</span>
+          </div>
+  
+          <div class="empty-msg" *ngIf="habits.length === 0">
+            No habits yet
+          </div>
+        </div>
+      </div>
+  
+      <!-- AI SUGGESTION + CHAT -->
+      <div class="card ai-card">
+        <div class="card-header">
+          <h3 class="card-title">AI Suggestion</h3>
+          <div class="card-actions">
+            <button class="btn-icon" (click)="loadInsight()"
+              [disabled]="refreshingInsight" title="Refresh">
+              <span [class.spinning]="refreshingInsight">↻</span>
+            </button>
+          </div>
+        </div>
+  
+        <p class="insight-text">{{ insightMessage }}</p>
+  
+        <button class="btn-chat" (click)="openChat()">
+          💬 Chat with AI Coach
+        </button>
+      </div>
+  
+      <!-- STATS -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Overview</h3>
+          <div class="card-actions">
+            <button class="btn-icon" (click)="loadAll()" title="Refresh all">
+              <span>↻</span>
+            </button>
+          </div>
+        </div>
+  
+        <div class="stat-row">
+          <span class="stat-label">Tasks Done</span>
+          <span class="stat-value">{{ completedToday }} / {{ totalToday }}</span>
+        </div>
+        <div class="stat-progress">
+          <div class="progress-fill task-fill"
+            [style.width.%]="totalToday > 0 ? (completedToday/totalToday*100) : 0">
+          </div>
+        </div>
+  
+        <div class="stat-row mt">
+          <span class="stat-label">Habits Done</span>
+          <span class="stat-value">
+            {{ habits.filter(h => h.completedToday).length }} / {{ habits.length }}
+          </span>
+        </div>
+        <div class="stat-progress">
+          <div class="progress-fill habit-fill"
+            [style.width.%]="habits.length > 0
+              ? (habits.filter(h=>h.completedToday).length / habits.length * 100) : 0">
+          </div>
+        </div>
+  
+        <div class="stat-row mt">
+          <span class="stat-label">Wellness Score</span>
+          <span class="stat-value wellness">{{ wellnessScore }} / 100</span>
+        </div>
+        <div class="stat-progress">
+          <div class="progress-fill wellness-fill"
+            [style.width.%]="wellnessScore">
+          </div>
+        </div>
+      </div>
+  
+    </div>
+  
+    <!-- ══ TODAY'S TO-DO ══ -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Today's To-Do</h3>
+        <div class="card-actions">
+          <button class="btn-icon" (click)="loadTasks()"
+            [disabled]="refreshingTasks" title="Refresh">
+            <span [class.spinning]="refreshingTasks">↻</span>
+          </button>
+        </div>
+      </div>
+  
+      <div class="spinner-row" *ngIf="refreshingTasks">
+        <div class="mini-spinner"></div>
+      </div>
+  
+      <div *ngIf="!refreshingTasks">
+        <div *ngFor="let task of tasks; trackBy: trackTask" class="task-row">
+          <div class="task-check"
+            [class.checked]="task.status === 'DONE'"
+            (click)="toggleTask(task)">
+            <span *ngIf="task.status === 'DONE'">✓</span>
+          </div>
+          <span class="task-title" [class.done]="task.status === 'DONE'">
+            {{ task.title }}
+          </span>
+          <span class="task-priority"
+            [class.urgent]="task.priority === 'URGENT'"
+            [class.high]="task.priority === 'HIGH'"
+            [class.medium]="task.priority === 'MEDIUM'">
+            {{ task.priority }}
+          </span>
+          <span class="task-date">{{ task.dueDate }}</span>
+        </div>
+  
+        <div class="empty-msg" *ngIf="tasks.length === 0">
+          No tasks for today 🎉
+        </div>
+      </div>
+    </div>
+  
+  </div>
+  
+  <!-- ══ AI CHAT MODAL ══ -->
+  <div class="chat-overlay" *ngIf="showChat" (click)="closeChat()">
+    <div class="chat-panel" (click)="$event.stopPropagation()">
+  
+      <!-- chat header -->
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <div class="chat-avatar">🤖</div>
+          <div>
+            <div class="chat-name">AI Life Coach</div>
+            <div class="chat-status">Powered by your personal data</div>
+          </div>
+        </div>
+        <button class="chat-close" (click)="closeChat()">✕</button>
+      </div>
+  
+      <!-- messages -->
+      <div class="chat-messages">
+  
+        <!-- loading history -->
+        <div class="chat-loading" *ngIf="loadingHistory">
+          <div class="mini-spinner"></div>
+          <span>Loading history...</span>
+        </div>
+  
+        <!-- welcome message if empty -->
+        <div class="chat-welcome"
+          *ngIf="!loadingHistory && chatMessages.length === 0">
+          <div class="welcome-avatar">🤖</div>
+          <p>Hi! I'm your AI life coach. I have access to your habits,
+            tasks, and mood data. Ask me anything about your progress
+            or how to improve your balance.</p>
+        </div>
+  
+        <!-- messages -->
+        <div *ngFor="let msg of chatMessages; trackBy: trackMsg"
+          class="message-row"
+          [class.user-row]="msg.role === 'USER'"
+          [class.ai-row]="msg.role === 'ASSISTANT'">
+  
+          <div class="msg-avatar" *ngIf="msg.role === 'ASSISTANT'">🤖</div>
+  
+          <div class="msg-bubble"
+            [class.user-bubble]="msg.role === 'USER'"
+            [class.ai-bubble]="msg.role === 'ASSISTANT'">
+            {{ msg.message }}
+          </div>
+  
+        </div>
+  
+        <!-- typing indicator -->
+        <div class="message-row ai-row" *ngIf="sendingChat">
+          <div class="msg-avatar">🤖</div>
+          <div class="msg-bubble ai-bubble typing">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+  
+        <div #chatBottom></div>
+      </div>
+  
+      <!-- input -->
+      <div class="chat-input-row">
+        <input
+          class="chat-input"
+          [(ngModel)]="chatInput"
+          (keydown)="onChatKey($event)"
+          placeholder="Ask your AI coach anything..."
+          [disabled]="sendingChat" />
+        <button class="chat-send"
+          (click)="sendMessage()"
+          [disabled]="!chatInput.trim() || sendingChat">
+          ➤
+        </button>
+      </div>
+  
+    </div>
+  </div>
